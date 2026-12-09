@@ -1,6 +1,6 @@
 # Habitat Simulation Using Neural Networks
 
-**MY WORLD** is an interactive artificial-life simulator that runs entirely in your browser. Watch four founders (A1, B1, C1, and D1) share a river habitat with a predator, then open an individual creature’s neural network to see the signals behind its behavior.
+**MY WORLD** is an interactive artificial-life simulator that runs entirely in your browser. Watch a seed choose and distribute 35–65 creatures and one predator per ten creatures across a river habitat, then open an individual creature’s neural network to see the signals behind its behavior.
 
 **React · TypeScript · Vite · Canvas · Web Workers**
 
@@ -22,7 +22,7 @@ Open [http://localhost:5173](http://localhost:5173) after Vite starts. The simul
 | **Ecosystem** | Pan and zoom across a 1,600 × 960 habitat with a river, forests, and mountains. Blue markers are creatures, red markers are predators, and green dots are food. |
 | **Brain inspector** | Click a creature and choose **Brain → Inspect**. Click any neuron to read its activation, connections, weights, and weighted contributions. |
 | **Activity replay** | Choose **View Previous Important Activity** to revisit recorded meals, matings, and attacks. **Pause brain** freezes the readout while the world keeps running. |
-| **Lineage** | Follow both parents through the family tree. Founders start at A1 through D1, descendants receive generation labels such as A2-1, and later generations use short unique codes. |
+| **Lineage** | Follow both parents through the family tree. Founders have labels such as A1, B1, and AA1, descendants receive generation labels such as A2-1, and later generations use short unique codes. |
 | **Evolution Lab** | Compare two genomes or a genome against randomly initialized controls. Run paired trials across presets such as food scarcity or geographic isolation and export the results as JSON or CSV. |
 | **God Mode** | Change terrain, add food or creatures, and adjust settings such as temperature, mutation, and population limits. |
 

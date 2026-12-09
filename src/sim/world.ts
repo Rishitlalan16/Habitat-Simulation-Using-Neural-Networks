@@ -16,7 +16,15 @@ export interface DecisionFrame {
 }
 export interface Settings {mutation:number; strength:number; cost:number; limit:number; regen:number; temperature:number; drought:boolean}
 export interface Sample {tick:number; population:number; predators:number; prey:number; food:number; births:number; deaths:number; energy:number; lifespan:number; success:number; diversity:number; extinctions:number; generation:number}
+const foodLimit=1400
 export const defaults: Settings = {mutation:.035,strength:.16,cost:33,limit:350,regen:1.4,temperature:0,drought:false}
+function founderLine(index:number){
+  let label=''
+  for(let n=index+1;n>0;n=Math.floor((n-1)/26)){
+    label=String.fromCharCode(65+(n-1)%26)+label
+  }
+  return label
+}
 const lineageCode=(id:number)=>'X'+id.toString(36).toUpperCase()
 const pairKey=(a:number,b:number)=>a<b?a+':'+b:b+':'+a
 export const parentIds=(c:Pick<Creature,'parent'|'secondParent'>)=>[c.parent,c.secondParent].filter((id):id is number=>id!==null&&id!==undefined)
@@ -25,27 +33,17 @@ export class World {
   map=terrain(); alive:Creature[]=[]; archive=new Map<number,Creature>(); food:Food[]=[]; stats:Sample[]=[]; clusters:Genome[]=[]
   pairs=new Map<string,number>(); nameGroups=new Map<string,{count:number;first:number}>()
   rng:Random; environmentRng:Random; settings={...defaults}
-  constructor(public seed:number, population=5) {
+  constructor(public seed:number, population?:number) {
     this.rng=new Random(seed)
     this.environmentRng=new Random(seed ^ 0x91e10da5)
     for(let i=0;i<560;i++) this.addFood()
-    let start=this.randomPoint()
-    if(population>0){
-      for(let i=0;i<100;i++){
-        if(start.x>width*.2&&start.x<width*.8&&start.y>height*.22&&start.y<height*.78&&habitatWeight(this.map,start.x,start.y)>3)break
-        start=this.randomPoint()
-      }
+    const creatures=population===undefined?35+Math.floor(this.rng.next()*31):population-Math.floor(population/11)
+    const predators=Math.floor(population===undefined?creatures/10:population/11)
+    for(let i=0;i<creatures;i++)this.spawn(undefined,undefined,false,undefined,undefined,undefined,undefined,founderLine(i))
+    for(let i=0;i<predators;i++){
+      const predator=this.spawn(undefined,undefined,true)
+      if(predator&&predators>1)predator.name='Predator '+(i+1)
     }
-    for(let i=0;i<Math.min(population,4);i++){
-      const point=this.around(start,95)
-      this.spawn(point.x,point.y,false,undefined,undefined,undefined,undefined,'ABCD'[i])
-      for(let j=0;j<11;j++){const food=this.around(point,42);this.addFood(food.x,food.y)}
-    }
-    if(population>4){
-      const predator=this.around(start,275,155)
-      this.spawn(predator.x,predator.y,true)
-    }
-    for(let i=5;i<population;i++)this.spawn()
     this.sample()
   }
   static restore(snapshot: World) {
@@ -69,17 +67,27 @@ export class World {
     const land=this.map.findIndex(biome=>biome<3)
     return land>=0?{x:(land%cols+.5)*tile,y:(Math.floor(land/cols)+.5)*tile}:{x:width/2,y:height/2}
   }
-  around(center:Point,max:number,min=0){
-    for(let i=0;i<150;i++){
-      const angle=this.rng.next()*Math.PI*2,radius=min+(max-min)*Math.sqrt(this.rng.next())
-      const x=center.x+Math.cos(angle)*radius,y=center.y+Math.sin(angle)*radius
-      if(at(this.map,x,y)<3)return {x,y}
-    }
-    return this.randomPoint()
-  }
   addFood(x?:number,y?:number) {
     const point=x===undefined || y===undefined ? this.randomPoint(this.environmentRng) : {x,y}
-    if(this.food.length<1400 && at(this.map,point.x,point.y)<3) this.food.push({...point,amount:12+this.environmentRng.next()*13})
+    if(this.food.length<foodLimit && at(this.map,point.x,point.y)<3) this.food.push({...point,amount:12+this.environmentRng.next()*13})
+  }
+  placeFood(x:number,y:number){
+    if(!Number.isFinite(x)||!Number.isFinite(y)||at(this.map,x,y)>=3)return {added:0,relocated:0}
+    const points:Point[]=[{x,y}]
+    for(let i=0;i<100&&points.length<20;i++){
+      const angle=this.rng.next()*Math.PI*2,radius=35*Math.sqrt(this.rng.next())
+      const point={x:x+Math.cos(angle)*radius,y:y+Math.sin(angle)*radius}
+      if(at(this.map,point.x,point.y)<3)points.push(point)
+    }
+    const relocated=Math.max(0,this.food.length+points.length-foodLimit)
+    if(relocated){
+      const farthest=this.food.map((f,i)=>({i,distance:(f.x-x)**2+(f.y-y)**2}))
+        .sort((a,b)=>b.distance-a.distance).slice(0,relocated)
+      const remove=new Set(farthest.map(item=>item.i))
+      this.food=this.food.filter((_,i)=>!remove.has(i))
+    }
+    for(const point of points)this.addFood(point.x,point.y)
+    return {added:points.length,relocated}
   }
   spawn(x?:number,y?:number,predator=false,parent?:Creature,saved?:Genome,mate?:Creature,birthEnergy?:number,founderLine?:string) {
     if(this.alive.length>=this.settings.limit) return

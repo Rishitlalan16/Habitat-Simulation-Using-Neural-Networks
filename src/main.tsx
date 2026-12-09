@@ -47,7 +47,8 @@ function App(){
     lab.onmessage=({data})=>{setResults(data);setBusy(false)}
     lab.onerror=()=>{setToast('Trial worker error');setBusy(false)}
     w.onmessage=({data:m})=>{
-      if(m.type==='state'){setState(m);if(m.registry)setRegistry(m.registry)}
+      if(m.type==='state'){setState(previous=>({...m,stats:m.stats??previous?.stats??[]}));if(m.registry)setRegistry(m.registry)}
+      if(m.type==='notice')setToast(m.message)
       if(m.type==='reference')setReference(m.creature)
       if(m.type==='save')void saveWorld(m.world).then(()=>setToast('Simulation saved locally')).catch(()=>setToast('Local save failed'))
       if(m.type==='lab-input')lab.postMessage(m.request)

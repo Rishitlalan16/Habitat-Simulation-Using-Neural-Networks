@@ -78,9 +78,18 @@ test('a structured-cloned save restores lineage data and both random streams',()
   assert.deepEqual(restored,original)
 })
 
-test('new worlds use four named founders and later generations use traceable codes',()=>{
+test('new worlds spread a seeded population across the habitat and later generations use traceable codes',()=>{
   const world=new World(42097)
-  assert.deepEqual(world.alive.map(c=>c.name),['A1','B1','C1','D1','Predator'])
+  const counts=(w:World)=>[w.alive.filter(c=>!c.predator).length,w.alive.filter(c=>c.predator).length]
+  const [creatures,predators]=counts(world)
+  assert.ok(creatures>=35&&creatures<=65)
+  assert.equal(predators,Math.floor(creatures/10))
+  assert.deepEqual(counts(new World(42097)),[creatures,predators])
+  const seededCounts=[1,2,3,4,5].map(seed=>counts(new World(seed)))
+  assert.ok(new Set(seededCounts.map(count=>count.join(','))).size>1)
+  for(const [prey,hunters] of seededCounts)assert.equal(hunters,Math.floor(prey/10))
+  assert.equal(new Set(world.alive.map(c=>c.name)).size,world.alive.length)
+  assert.ok(Math.max(...world.alive.map(c=>c.x))-Math.min(...world.alive.map(c=>c.x))>800)
   const [a,b]=world.alive
   const child=world.spawn(a.x,a.y,false,a,undefined,b,25)!
   assert.equal(child.name,'A2')
@@ -124,4 +133,27 @@ test('the live simulation records matching mated frames for both parents',()=>{
     assert.equal(event?.decision.litter,2)
     assert.deepEqual(event?.brain,parent.brain)
   }
+})
+
+test('manual food placement works at the resource cap and anchors food at the click',()=>{
+  const world=new World(42097,0)
+  world.map.fill(0)
+  world.food=Array.from({length:1400},()=>({x:20,y:20,amount:15}))
+  const result=world.placeFood(950,450)
+  assert.deepEqual(result,{added:20,relocated:20})
+  assert.equal(world.food.length,1400)
+  assert.ok(world.food.some(f=>f.x===950&&f.y===450))
+  assert.equal(world.food.filter(f=>Math.hypot(f.x-950,f.y-450)<=35).length,20)
+})
+
+test('manual food only uses land tiles, including near the map edge',()=>{
+  const world=new World(42097,0)
+  world.food=[]
+  world.map.fill(3)
+  assert.deepEqual(world.placeFood(20,20),{added:0,relocated:0})
+  assert.equal(world.food.length,0)
+  world.map[0]=0
+  const result=world.placeFood(2,2)
+  assert.ok(result.added>0)
+  assert.ok(world.food.every(f=>f.x>=0&&f.x<16&&f.y>=0&&f.y<16))
 })

@@ -16,12 +16,14 @@ export function Analytics({s,registry,select}:{s:Snapshot;registry:Registry[];se
     return()=>{chart.current?.destroy();chart.current=null}
   },[open,metric])
   const live=registry.filter(r=>r.dead===undefined)
+  const distributionRecords=metrics[metric]?null:registry
   useEffect(()=>{
     const graph=chart.current;if(!graph)return
     if(metrics[metric]){
       graph.data.labels=s.stats.map(r=>r.tick)
       graph.data.datasets=metrics[metric].map((k,i)=>({label:k,data:s.stats.map(r=>r[k]),borderColor:seriesColors[i],backgroundColor:seriesColors[i]+'16',fill:i===0,tension:.26,pointRadius:s.stats.length<3?3:0,borderWidth:1.5}))
-    }else{
+    }else if(distributionRecords){
+      const live=distributionRecords.filter(r=>r.dead===undefined)
       const bins=metric==='Generations'?Math.max(1,...live.map(r=>r.generation))+1:10
       graph.data.labels=Array.from({length:bins},(_,i)=>metric==='Generations'?'G'+i:(i*10)+'%')
       graph.data.datasets=(metric==='Generations'?['Generation']:[...traitNames]).map((label,j)=>{
@@ -31,7 +33,7 @@ export function Analytics({s,registry,select}:{s:Snapshot;registry:Registry[];se
       })
     }
     graph.update('none')
-  },[s.stats,registry,metric,open])
+  },[s.stats,distributionRecords,metric,open])
   const ranks=registry.slice().sort((a,b)=>(b.dead??s.tick)-b.born-((a.dead??s.tick)-a.born)).slice(0,3)
   const roots=new Map<number,number>()
   for(const r of registry)roots.set(r.root,(roots.get(r.root)??0)+1)

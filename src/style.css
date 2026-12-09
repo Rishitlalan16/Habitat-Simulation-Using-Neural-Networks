@@ -17,3 +17,18 @@ footer{display:flex;justify-content:space-between;align-items:center;color:#8fa8
 
 @media(min-width:761px){.brain-stage .brain-diagram{max-width:min(100%,1020px,max(420px,calc((100dvh - 122px) * 1.36)))}}
 .specimen-name{padding:0;border:0;background:none;color:inherit;font:inherit}.specimen-name:hover{color:var(--green);text-decoration:underline}.activity-replay{padding:12px 22px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}.activity-list{display:flex;gap:6px;overflow:auto;max-height:124px}.activity-list button{min-width:max-content;display:grid;gap:4px;text-align:left;font-size:11px}.activity-list span{color:var(--muted)}.brain-dialog-header .brain-actions{justify-content:flex-end}
+
+/* Live inspector and chart content can change size without resizing the habitat. */
+html{scrollbar-gutter:stable}
+.workspace{--habitat-height:clamp(425px,52svh,600px);align-items:start}
+.world{height:var(--habitat-height);min-height:0;flex:none}
+.world:fullscreen{height:100%}
+.workspace .god,.workspace .inspector{max-height:calc(var(--habitat-height) + 73px);overflow:auto;scrollbar-gutter:stable}
+.inspector-content{scrollbar-gutter:stable}
+.map-footer{min-height:31px}
+.map-footer>span:first-child{min-width:0;white-space:nowrap;overflow:hidden}
+.map-footer>span:last-child{font-variant-numeric:tabular-nums;flex-shrink:0}
+.graph-pane,.plot{min-width:0}
+.plot{position:relative;width:100%;overflow:hidden;contain:size layout}
+@media(max-width:820px){.workspace{--habitat-height:380px}}
+@media(max-width:520px){.workspace{--habitat-height:315px}}

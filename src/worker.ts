@@ -1,13 +1,16 @@
 import { climate, terrain } from './sim/environment'
 
-import { World } from './sim/world'
+import { World,type Sample } from './sim/world'
 let world=new World(42097), running=true,speed=1,selected=1, credit=0, frame=0
+let lastSample:Sample|undefined
 const all=()=>[...world.archive.values(),...world.alive]
 function snapshot(detail=true){
   const c=world.get(selected)
+  const sample=world.stats.at(-1),statsChanged=sample!==lastSample
+  lastSample=sample
   postMessage({type:'state',tick:world.tick,seed:world.seed,settings:world.settings,map:world.map,weather:climate(world.tick,world.settings.temperature,world.settings.drought),
     creatures:world.alive.map(({id,name,x,y,heading,cluster,predator,dna,generation})=>({id,name,x,y,heading,cluster,predator,size:dna.traits[1],generation})),
-    food:world.food,selected:c,stats:world.stats,...(detail?{registry:all().map(({id,name,born,dead,parent,secondParent,root,generation,offspring,cluster,dna,predator})=>({id,name,born,dead,parent,secondParent,root,generation,offspring,cluster,traits:dna.traits,predator}))}:{})})
+    food:world.food,selected:c,...(statsChanged?{stats:world.stats}:{}),...(detail?{registry:all().map(({id,name,born,dead,parent,secondParent,root,generation,offspring,cluster,dna,predator})=>({id,name,born,dead,parent,secondParent,root,generation,offspring,cluster,traits:dna.traits,predator}))}:{})})
 }
 setInterval(()=>{
   if(!running)return
@@ -41,7 +44,13 @@ onmessage=({data:m})=>{
     case 'action': {
       const {x,y,tool,biome,id}=m
       if(tool==='Spawn creature'||tool==='Predator')world.spawn(x,y,tool==='Predator')
-      if(tool==='Add food')for(let i=0;i<20;i++)world.addFood(x+(world.rng.next()-.5)*70,y+(world.rng.next()-.5)*70)
+      if(tool==='Add food'){
+        const {added,relocated}=world.placeFood(x,y)
+        const message=added===0?'Food grows on land. Click grassland, forest, or desert.'
+          :relocated?added+' food patches placed · '+relocated+' relocated from farther away'
+          :added+' food patches added'
+        postMessage({type:'notice',message})
+      }
       if(tool==='Remove food')world.food=world.food.filter(f=>Math.hypot(f.x-x,f.y-y)>46)
       if(tool==='Paint terrain')world.paint(x,y,biome)
       if(tool==='Obstacle')world.paint(x,y,5)
